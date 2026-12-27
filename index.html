@@ -11,7 +11,7 @@ button,input{font:800 19px Tajawal,sans-serif;border:0;border-radius:14px;paddin
 button{background:#ff7a1a;color:#17124a}.alt{background:#35e0d0}input{text-align:center}
 .row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fff3;padding:10px 0}
 .big{font-size:120px;line-height:1.3}#t{font:44px Lalezar;color:#ffd93d}img{max-width:100%;max-height:38vh;border-radius:14px}
-#prev{position:fixed;inset:0;background:#17124a;padding:20px;display:none}#msg{color:#ffd93d;min-height:24px}
+#prev{position:fixed;inset:0;z-index:8;background:#17124a;padding:20px;display:none}#msg{color:#ffd93d;min-height:24px}
 #splash{position:fixed;inset:0;z-index:9;background:#17124a;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 #logo{display:flex;align-items:center;gap:8px;font:clamp(40px,14vw,66px) Lalezar,sans-serif;color:#ffd93d}
 #ready{opacity:0}small{display:block;font-size:13px}.yes,.no{font-style:normal;font-size:30px}.yes{color:#3ddc6a}.no{color:#ff4d4d}.fw{position:fixed;font-size:40px;opacity:0;pointer-events:none;animation:fw 1.4s both}@keyframes fw{0%{opacity:0;transform:scale(.2)}40%{opacity:1}100%{opacity:0;transform:scale(2)}}#go{width:auto;padding:14px 36px;margin-top:40px}
@@ -23,6 +23,19 @@ button{background:#ff7a1a;color:#17124a}.alt{background:#35e0d0}input{text-align
 @keyframes z{from{opacity:0;transform:translateY(-60vh) scale(3)}to{opacity:1;transform:none}}
 @keyframes u{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 #upd{width:auto;background:none;color:#35e0d0;border:2px solid #35e0d0;border-radius:99px;font-size:16px;padding:10px 24px;margin-top:14px}#last{font-size:13px;opacity:.75}
+body::before{content:"";position:fixed;inset:6px;pointer-events:none;z-index:20;border:2px solid #ffd93d;border-radius:18px;opacity:.8;
+-webkit-mask:linear-gradient(#000 0 0) top left,linear-gradient(#000 0 0) top right,linear-gradient(#000 0 0) bottom left,linear-gradient(#000 0 0) bottom right;-webkit-mask-size:54px 54px;-webkit-mask-repeat:no-repeat}
+#bar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:#17124a;padding:14px 0 8px}
+.chip{border:2px solid var(--c);color:var(--c);border-radius:99px;padding:4px 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.card{border:3px solid var(--c);border-radius:18px;background:#221b63;overflow:hidden;padding-bottom:6px;box-shadow:0 6px 18px #0006}
+.card>b,.card>h2{display:block;background:var(--c);color:#17124a;margin:0;padding:6px}
+.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:0}.none{padding:26px 4px}
+.modal{position:fixed;inset:0;z-index:5;background:#0b0830e6;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.modal .card{width:100%;max-width:380px;margin:auto}.card .row{padding:8px 16px}.card button{width:44%;margin:6px 2%}
+button.ok{background:#3ddc6a}button.bad{background:#ff4d4d;color:#fff}
+.red{background:#c9182b;border-radius:18px;padding:18px;margin:8px 0}
+.flash{animation:gone .4s 5s both;pointer-events:none}@keyframes gone{to{opacity:0;visibility:hidden}}
 </style></head><body>
 <div id="splash"><h2>خلونا نعيش التحدي ونلعب</h2><div id="logo"><span id="r">سابق</span><span id="z">⚡</span><span id="l">ولاحق</span></div>
 <h2 id="ready">استعد للتحدي</h2><button id="go">ابدأ اللعبة</button><div id="by">Powered by : SALIM AL BULOSHI</div></div>
@@ -71,35 +84,42 @@ async function call(a='poll',x={}){
  S=data;off=S.now-Date.now();await draw()}
 let pt;async function poll(){if(!joined)return;await call();clearTimeout(pt);pt=setTimeout(poll,1200)}
 
-const ROAST=['لا تغش يالحبيب','ركز','غشاش','صورتك خطأ','شد حيلك','العب غيرها','ههههه، خطأ'];
+const ROAST=['لا تغش يالحبيب','ركز','غشاش','صورتك خطأ','شد حيلك','العب غيرها','ههههه، خطأ'],CLR=['#35e0d0','#ff7a1a','#ff5c9a','#9be15d'];
 let last='',judged='',roast={};
 async function draw(){
- const s=S,P=s.players,host=s.me===s.host,wait=s.starts>Date.now()+off;
- const k=JSON.stringify([s.status,s.n,s.host,s.late,wait,P,s.subs]);if(k===sig)return;sig=k;
- const who=u=>(P.find(p=>p.uid===u)||{}).name||'', stage=s.n<5?1:s.n<8?2:3;
- const list=P.map((p,i)=>`<div class="row"><span>${['🥇','🥈','🥉','4️⃣'][i]} ${esc(p.name)}${p.on?'':' (غير متصل)'}</span><b>${p.score}</b></div>`).join('');
+ const s=S,P=s.players,host=s.me===s.host,wait=s.starts>Date.now()+off,v=s.v;
+ const k=JSON.stringify([s.status,s.n,s.host,s.late,wait,P,s.subs,v]);if(k===sig)return;sig=k;
+ const pl=u=>P.find(p=>p.uid===u)||{name:'',c:0}, stage=s.n<5?1:s.n<8?2:3;
+ const chip=p=>`<span class="chip" style="--c:${CLR[p.c]}">${esc(p.name)} <b>${p.score}</b></span>`;
  const [icon,...w]=s.item!=null?C[s.item].split(' '):[''];const title=w.join(' ');
- const ev=s.status+s.n+wait, fresh=ev!==last;last=ev;
- if(s.status==='review'){
-  for(const x of s.subs)if(x.path&&!urls[x.path])urls[x.path]=(await db.storage.from('photos').createSignedUrl(x.path,3600)).data?.signedUrl;
-  if(judged!==s.id+s.n+s.late){judged=s.id+s.n+s.late;db.functions.invoke('judge',{body:{code}})}}
- let h='';
- if(s.status==='lobby')h=`<h1>${esc(code)}</h1><button class="alt" id="inv">دعوة الأصدقاء</button><p>اللاعبون ${P.length}/4</p>${list}${host?(P.length>1?'<button data-a="start">ابدأ اللعب</button>':'<p>بانتظار لاعب ثانٍ</p>'):'<p>بانتظار صاحب الغرفة</p>'}`;
+ if(s.status!=='play')for(const x of s.subs)if(x.path&&!urls[x.path])urls[x.path]=(await db.storage.from('photos').createSignedUrl(x.path,3600)).data?.signedUrl;
+ if(s.status==='review'&&judged!==s.id+s.n+s.late){judged=s.id+s.n+s.late;db.functions.invoke('judge',{body:{code}})}
+ const card=(u,body)=>`<div class="card" style="--c:${CLR[pl(u).c]}"><b>${esc(pl(u).name)}</b>${body}</div>`;
+ const pic=x=>x&&x.path?`<img src="${urls[x.path]||''}" alt="صورة اللاعب">`:'<div class="none">ما صوّر</div>';
+ const me=pl(s.me);let h='';
+ if(s.status==='lobby')h=`<h1>${esc(code)}</h1><button class="alt" id="inv">دعوة الأصدقاء</button><p>اللاعبون ${P.length}/4</p>${host?(P.length>1?'<button data-a="start">ابدأ اللعب</button>':'<p>بانتظار لاعب ثانٍ</p>'):'<p>بانتظار صاحب الغرفة</p>'}`;
  else if(s.status==='play'&&wait)h=`<h2>استعدوا!</h2><h1 id="t"></h1>`;
- else if(s.status==='play')h=`<p>المرحلة ${stage}، التحدي ${stage===1?s.n+1+'/5':stage===2?s.n-4+'/3':s.n-7+'/2'}${stage===3?' — النقاط للأسرع فقط!':''}</p><div id="t"></div><div class="big">${icon}</div><h2>ابحث عن ${title} وصوّره!</h2>
-  ${s.subs.some(x=>x.uid===s.me)?'<h3>تم إرسال صورتك ✅</h3>':'<button id="snap">📷 التقط صورة</button>'}
-  ${P.map(p=>`<div class="row"><span>${esc(p.name)}</span><span>${s.subs.some(x=>x.uid===p.uid)?'أرسل ✅':'يبحث 🔎'}</span></div>`).join('')}`;
- else if(s.status==='review')h=`<h2>🤖 الحكم الذكي يفحص: ${title}</h2>`+s.subs.map(x=>`<p>${esc(who(x.uid))}</p><img src="${urls[x.path]||''}" alt="صورة اللاعب">`).join('');
- else if(s.status==='results')h=`<h2>نتيجة التحكيم</h2>`+P.map(p=>{const x=s.subs.find(y=>y.uid===p.uid),key=s.id+s.n+p.uid;
+ else if(s.status==='play')h=`<p>المرحلة ${stage}، التحدي ${stage===1?s.n+1+'/5':stage===2?s.n-4+'/3':s.n-7+'/2'}${stage===3?' — النقاط مضاعفة ×2':''}</p><div id="t"></div><div class="big">${icon}</div><h2>ابحث عن ${title} وصوّره!</h2>
+  ${me.ban?'<div class="red">🟥 أنت موقوف هذه الجولة</div>':s.subs.some(x=>x.uid===s.me)?'<h3>تم إرسال صورتك ✅</h3>':'<button id="snap">📷 التقط صورة</button>'}
+  <div class="grid">${P.map(p=>card(p.uid,`<div class="none">${p.ban?'🟥 موقوف':s.subs.some(x=>x.uid===p.uid)?'أرسل ✅':'يبحث 🔎'}</div>`)).join('')}</div>`;
+ else if(s.status==='review')h=`<h2>🤖 الحكم الذكي يفحص: ${title}</h2><div class="grid">${s.subs.map(x=>card(x.uid,pic(x))).join('')}</div>`;
+ else if(s.status==='vote'&&v)h=`<div class="modal"><div class="card" style="--c:${CLR[pl(v.uid).c]}"><h2>${esc(pl(v.uid).name)}</h2><p>${v.done?'نتيجة التصويت':'صوّتوا للصورة'}: ${title}</p>${pic(v)}
+  ${v.done?v.votes.map(t=>`<div class="row"><span>${esc(pl(t.uid).name)}</span><b class="${t.yes?'yes':'no'}">${t.yes?'أقبل':'أرفض'}</b></div>`).join('')+`<h3 class="${v.ok?'yes':'no'}">${v.ok?'مقبولة ✔':'مرفوضة ✖'}</h3>`
+  :v.uid===s.me?'<p>بقية اللاعبين يصوّتون على صورتك</p>':v.votes.some(t=>t.uid===s.me)?'<p>تم تصويتك، بانتظار البقية</p>':'<button class="ok" data-v="1">أقبل</button><button class="bad" data-v="0">أرفض</button>'}</div></div>`;
+ else if(s.status==='results'){const red=P.filter(p=>p.red);
+  h=`<h2>${title}</h2><div class="grid">${P.map(p=>{const x=s.subs.find(y=>y.uid===p.uid),key=s.id+s.n+p.uid;
    if(x&&x.ok===false&&!roast[key]){roast[key]=ROAST[Math.random()*ROAST.length|0];talk(p.name+'، '+roast[key],.6+Math.random())}
-   return `<div class="row"><span>${esc(p.name)}${x&&x.ok===false?' — '+roast[key]:''}</span><b>${!x?'ما صوّر':x.ok===null?'تعذر الفحص':x.ok?'<i class="yes">✔</i> +'+x.pts:'<i class="no">✖</i>'}</b></div>`}).join('')+list;
- else if(s.status==='stage')h=`<h1>🎉 مبروك! 🎉</h1><h2>نتائج المرحلة ${stage}</h2>${list}${host?`<button data-a="next">واصل<small>المرحلة ${stage===1?'الثانية':'الثالثة والأخيرة'}</small></button>`:'<p>بانتظار المضيف</p>'}`;
- else h=`<div class="big">🏆</div><h2>مبروك! ${P.filter(p=>p.score===P[0].score&&p.firsts===P[0].firsts).map(p=>esc(p.name)).join(' و')} بطل سابق ولاحق!</h2>${list}
+   return card(p.uid,pic(x)+(x?`<div class="${x.ok?'yes':'no'}">${x.ok?'✔ +'+x.pts:'✖ '+(x.pts<0?x.pts:roast[key])}</div>`:''))}).join('')}</div>
+  ${red.length?`<div class="modal flash"><div class="red">🟥 إنذار أحمر<h2>${red.map(p=>esc(p.name)).join(' و')}</h2>تم رفض صورك مرتين، موقوف الجولة القادمة</div></div>`:''}`}
+ else if(s.status==='stage')h=`<h1>🎉 مبروك! 🎉</h1><h2>نهاية المرحلة ${stage}</h2>${host?`<button data-a="next">واصل<small>المرحلة ${stage===1?'الثانية':'الثالثة والأخيرة'}</small></button>`:'<p>بانتظار المضيف</p>'}`;
+ else h=`<div class="big">🏆</div><h2>مبروك! ${P.filter(p=>p.score===P[0].score&&p.firsts===P[0].firsts).map(p=>esc(p.name)).join(' و')} بطل سابق ولاحق!</h2>${P.map((p,i)=>`<div class="row"><span>${['🥇','🥈','🥉','4️⃣'][i]} ${esc(p.name)}</span><b style="color:${CLR[p.c]}">${p.score}</b></div>`).join('')}
   ${host?'<button data-a="start">اتحدى من جديد</button>':'<p>بانتظار المضيف لتحدٍ جديد</p>'}<button class="alt" id="shr">شارك اللعبة مع غيرك</button><button class="alt" id="back">العودة للصفحة الرئيسية</button>`;
- $('app').innerHTML=h;
- if(fresh){snd('sine',300,900,0,.3);if(s.status==='play'&&wait)talk('استعدوا');if(s.status==='stage'||s.status==='final')party()}
+ $('app').innerHTML=`<div id="bar">${P.map(chip).join('')}</div>`+h;
+ const ev=s.status+s.n+wait+(v?v.uid+v.done:'');
+ if(ev!==last){last=ev;snd('sine',300,900,0,.3);if(s.status==='play'&&wait)talk('استعدوا');if(s.status==='stage'||s.status==='final')party();if(s.status==='vote'&&v&&!v.done)talk('صوّتوا')}
  if(s.status!=='play'){$('prev').style.display='none';blob=null}
  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{snd('triangle',600,1200,0,.2);call(b.dataset.a)});
+ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{snd('triangle',600,1200,0,.2);call('vote',{p_target:v.uid,p_ok:b.dataset.v==='1'})});
  if($('snap'))$('snap').onclick=()=>{shot=s.id+'/'+s.me+'/'+s.n+'-'+Date.now()+'.jpg';$('cam').value='';$('cam').click()};
  const share=t=>navigator.share?navigator.share({text:t}).catch(()=>{}):navigator.clipboard.writeText(t).then(()=>say('تم النسخ'));
  if($('inv'))$('inv').onclick=()=>share('العب معي سابق ولاحق: '+location.href);
