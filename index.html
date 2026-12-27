@@ -14,7 +14,7 @@ button{background:#ff7a1a;color:#17124a}.alt{background:#35e0d0}input{text-align
 #prev{position:fixed;inset:0;background:#17124a;padding:20px;display:none}#msg{color:#ffd93d;min-height:24px}
 #splash{position:fixed;inset:0;z-index:9;background:#17124a;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 #logo{display:flex;align-items:center;gap:8px;font:clamp(40px,14vw,66px) Lalezar,sans-serif;color:#ffd93d}
-#logo span,#ready{opacity:0}#go{width:auto;padding:14px 36px;margin-top:40px}
+#ready{opacity:0}small{display:block;font-size:13px}.yes,.no{font-style:normal;font-size:30px}.yes{color:#3ddc6a}.no{color:#ff4d4d}.fw{position:fixed;font-size:40px;opacity:0;pointer-events:none;animation:fw 1.4s both}@keyframes fw{0%{opacity:0;transform:scale(.2)}40%{opacity:1}100%{opacity:0;transform:scale(2)}}#go{width:auto;padding:14px 36px;margin-top:40px}
 #by{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));font-size:14px;direction:ltr}
 .on #r{animation:r .8s .5s both cubic-bezier(.2,1.4,.4,1)}.on #l{animation:l .8s .5s both cubic-bezier(.2,1.4,.4,1)}
 .on #z{animation:z .5s both}.on #ready{animation:u .6s 1.6s both}.on #go{display:none}
@@ -24,8 +24,8 @@ button{background:#ff7a1a;color:#17124a}.alt{background:#35e0d0}input{text-align
 @keyframes u{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 #upd{width:auto;background:none;color:#35e0d0;border:2px solid #35e0d0;border-radius:99px;font-size:16px;padding:10px 24px;margin-top:14px}#last{font-size:13px;opacity:.75}
 </style></head><body>
-<div id="splash"><div id="logo"><span id="r">سابق</span><span id="z">⚡</span><span id="l">ولاحق</span></div>
-<h2 id="ready">استعد للتحدي</h2><button id="go">اضغط للبدء</button><div id="by">Powered by : SALIM AL BULOSHI</div></div>
+<div id="splash"><h2>خلونا نعيش التحدي ونلعب</h2><div id="logo"><span id="r">سابق</span><span id="z">⚡</span><span id="l">ولاحق</span></div>
+<h2 id="ready">استعد للتحدي</h2><button id="go">ابدأ اللعبة</button><div id="by">Powered by : SALIM AL BULOSHI</div></div>
 <main id="app"></main><div id="msg" role="status"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <div id="prev"><img id="pi" alt="صورتك"><button id="send">أرسل الصورة</button><button class="alt" id="re">إعادة التصوير</button></div>
@@ -66,41 +66,45 @@ async function enter(c){
 
 async function call(a='poll',x={}){
  const{data,error}=await db.rpc('act',{p_code:code,p_action:a,...x});
+ if(!joined)return;
  if(error){say(navigator.onLine?error.message:'لا يوجد اتصال بالإنترنت');if(error.message.includes('لست'))home();return}
  S=data;off=S.now-Date.now();await draw()}
-async function poll(){if(!joined)return;await call();setTimeout(poll,1200)}
+let pt;async function poll(){if(!joined)return;await call();clearTimeout(pt);pt=setTimeout(poll,1200)}
 
+const ROAST=['لا تغش يالحبيب','ركز','غشاش','صورتك خطأ','شد حيلك','العب غيرها','ههههه، خطأ'];
+let last='',judged='',roast={};
 async function draw(){
  const s=S,P=s.players,host=s.me===s.host,wait=s.starts>Date.now()+off;
- const k=JSON.stringify([s.status,s.n,s.host,wait,P,s.subs]);if(k===sig)return;
- const name=u=>esc((P.find(p=>p.uid===u)||{}).name||'');
- const btn=(a,t)=>`<button data-a="${a}">${t}</button>`;
- const list=P.map((p,i)=>`<div class="row"><span>${['🥇','🥈','🥉','4️⃣'][i]} ${esc(p.name)}${p.uid===s.host?' (المضيف)':''}${p.on?'':' (غير متصل)'}</span><b>${p.score}</b></div>`).join('');
+ const k=JSON.stringify([s.status,s.n,s.host,s.late,wait,P,s.subs]);if(k===sig)return;sig=k;
+ const who=u=>(P.find(p=>p.uid===u)||{}).name||'', stage=s.n<5?1:s.n<8?2:3;
+ const list=P.map((p,i)=>`<div class="row"><span>${['🥇','🥈','🥉','4️⃣'][i]} ${esc(p.name)}${p.on?'':' (غير متصل)'}</span><b>${p.score}</b></div>`).join('');
  const [icon,...w]=s.item!=null?C[s.item].split(' '):[''];const title=w.join(' ');
- let h='';
- if(s.status==='lobby')h=`<h1>${esc(code)}</h1><button class="alt" id="inv">دعوة الأصدقاء</button><p>اللاعبون ${P.length}/4</p>${list}
-  ${host?(P.length>1?btn('start','ابدأ اللعب'):'<p>بانتظار لاعب ثانٍ</p>'):'<p>بانتظار صاحب الغرفة لبدء اللعب.</p>'}`;
- else if(s.status==='play'&&wait)h=`<p>استعدوا!</p><h1 id="t"></h1>`;
- else if(s.status==='play'){const done=s.subs.some(x=>x.uid===s.me);
-  h=`<p>المرحلة ${(s.n/10|0)+1}، التحدي ${s.n%10+1}/10</p><div id="t"></div><div class="big">${icon}</div><h2>ابحث عن ${title} وصوّره!</h2>
-  ${done?'<h3>تم إرسال صورتك ✅</h3>':'<button id="snap">📷 التقط صورة</button>'}
-  ${P.map(p=>`<div class="row"><span>${esc(p.name)}</span><span>${s.subs.some(x=>x.uid===p.uid)?'تم الإرسال ✅':'يبحث الآن 🔎'}</span></div>`).join('')}`}
- else if(s.status==='review'){
+ const ev=s.status+s.n+wait, fresh=ev!==last;last=ev;
+ if(s.status==='review'){
   for(const x of s.subs)if(x.path&&!urls[x.path])urls[x.path]=(await db.storage.from('photos').createSignedUrl(x.path,3600)).data?.signedUrl;
-  h=`<h2>هل الصور تطابق: ${title}؟</h2>`+s.subs.map(x=>`<p>${name(x.uid)}</p><img src="${urls[x.path]||''}" alt="صورة اللاعب">
-  ${x.ok===null&&x.uid!==s.me&&(host||x.uid===s.host)?`<button data-j="1" data-u="${x.uid}">قبول ✔</button><button class="alt" data-j="0" data-u="${x.uid}">رفض ✖</button>`:`<p>${x.ok===null?'بانتظار التحكيم':x.ok?'مقبولة':'مرفوضة'}</p>`}`).join('')}
- else if(s.status==='results')h=`<h2>أحسنت! انتهى التحدي.</h2>${s.subs.map(x=>`<p>${name(x.uid)}: ${x.ok?'+'+x.pts:'لم تُقبل'}</p>`).join('')}${list}`;
- else if(s.status==='stage')h=`<h2>نتائج المرحلة ${(s.n/10|0)+1}</h2>${list}${host?btn('next','ابدأ المرحلة التالية')+btn('end','إنهاء اللعبة'):'<p>بانتظار المضيف</p>'}`;
- else{const top=P.filter(p=>p.score===P[0].score&&p.firsts===P[0].firsts).map(p=>esc(p.name)).join(' و');
-  h=`<div class="big">🏆</div><h2>مبروك! ${top} بطل سابق ولاحق!</h2>${list}${host?btn('start','إعادة اللعب'):''}<button class="alt" id="shr">شارك النتيجة</button>`}
- sig=k;$('app').innerHTML=h;
+  if(judged!==s.id+s.n+s.late){judged=s.id+s.n+s.late;db.functions.invoke('judge',{body:{code}})}}
+ let h='';
+ if(s.status==='lobby')h=`<h1>${esc(code)}</h1><button class="alt" id="inv">دعوة الأصدقاء</button><p>اللاعبون ${P.length}/4</p>${list}${host?(P.length>1?'<button data-a="start">ابدأ اللعب</button>':'<p>بانتظار لاعب ثانٍ</p>'):'<p>بانتظار صاحب الغرفة</p>'}`;
+ else if(s.status==='play'&&wait)h=`<h2>استعدوا!</h2><h1 id="t"></h1>`;
+ else if(s.status==='play')h=`<p>المرحلة ${stage}، التحدي ${stage===1?s.n+1+'/5':stage===2?s.n-4+'/3':s.n-7+'/2'}${stage===3?' — النقاط للأسرع فقط!':''}</p><div id="t"></div><div class="big">${icon}</div><h2>ابحث عن ${title} وصوّره!</h2>
+  ${s.subs.some(x=>x.uid===s.me)?'<h3>تم إرسال صورتك ✅</h3>':'<button id="snap">📷 التقط صورة</button>'}
+  ${P.map(p=>`<div class="row"><span>${esc(p.name)}</span><span>${s.subs.some(x=>x.uid===p.uid)?'أرسل ✅':'يبحث 🔎'}</span></div>`).join('')}`;
+ else if(s.status==='review')h=`<h2>🤖 الحكم الذكي يفحص: ${title}</h2>`+s.subs.map(x=>`<p>${esc(who(x.uid))}</p><img src="${urls[x.path]||''}" alt="صورة اللاعب">`).join('');
+ else if(s.status==='results')h=`<h2>نتيجة التحكيم</h2>`+P.map(p=>{const x=s.subs.find(y=>y.uid===p.uid),key=s.id+s.n+p.uid;
+   if(x&&x.ok===false&&!roast[key]){roast[key]=ROAST[Math.random()*ROAST.length|0];talk(p.name+'، '+roast[key],.6+Math.random())}
+   return `<div class="row"><span>${esc(p.name)}${x&&x.ok===false?' — '+roast[key]:''}</span><b>${!x?'ما صوّر':x.ok===null?'تعذر الفحص':x.ok?'<i class="yes">✔</i> +'+x.pts:'<i class="no">✖</i>'}</b></div>`}).join('')+list;
+ else if(s.status==='stage')h=`<h1>🎉 مبروك! 🎉</h1><h2>نتائج المرحلة ${stage}</h2>${list}${host?`<button data-a="next">واصل<small>المرحلة ${stage===1?'الثانية':'الثالثة والأخيرة'}</small></button>`:'<p>بانتظار المضيف</p>'}`;
+ else h=`<div class="big">🏆</div><h2>مبروك! ${P.filter(p=>p.score===P[0].score&&p.firsts===P[0].firsts).map(p=>esc(p.name)).join(' و')} بطل سابق ولاحق!</h2>${list}
+  ${host?'<button data-a="start">اتحدى من جديد</button>':'<p>بانتظار المضيف لتحدٍ جديد</p>'}<button class="alt" id="shr">شارك اللعبة مع غيرك</button><button class="alt" id="back">العودة للصفحة الرئيسية</button>`;
+ $('app').innerHTML=h;
+ if(fresh){snd('sine',300,900,0,.3);if(s.status==='play'&&wait)talk('استعدوا');if(s.status==='stage'||s.status==='final')party()}
  if(s.status!=='play'){$('prev').style.display='none';blob=null}
- document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>call(b.dataset.a));
- document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>call('judge',{p_target:b.dataset.u,p_ok:b.dataset.j==='1'}));
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{snd('triangle',600,1200,0,.2);call(b.dataset.a)});
  if($('snap'))$('snap').onclick=()=>{shot=s.id+'/'+s.me+'/'+s.n+'-'+Date.now()+'.jpg';$('cam').value='';$('cam').click()};
  const share=t=>navigator.share?navigator.share({text:t}).catch(()=>{}):navigator.clipboard.writeText(t).then(()=>say('تم النسخ'));
  if($('inv'))$('inv').onclick=()=>share('العب معي سابق ولاحق: '+location.href);
- if($('shr'))$('shr').onclick=()=>share('نتائج سابق ولاحق\n'+P.map((p,i)=>i+1+'. '+p.name+': '+p.score).join('\n'))}
+ if($('shr'))$('shr').onclick=()=>share('تعال تحداني في سابق ولاحق: '+location.origin+location.pathname);
+ if($('back'))$('back').onclick=()=>{joined=false;code=null;history.replaceState(0,'',location.pathname);home()}}
 
 $('cam').onchange=async()=>{const f=$('cam').files[0];if(!f)return;
  try{const im=await createImageBitmap(f),r=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');
@@ -113,16 +117,26 @@ $('send').onclick=async()=>{if(busy||!blob)return;busy=true;$('send').textConten
  if(error&&!/exists/i.test(error.message))say('فشل الرفع، حاول مرة أخرى');
  else{await call('submit',{p_path:shot});$('prev').style.display='none';say()}
  busy=false;$('send').textContent='أرسل الصورة'};
-setInterval(()=>{const t=$('t');if(!t||!S)return;const now=Date.now()+off,w=S.starts-now;
- t.textContent=Math.max(0,Math.ceil((w>0?w:S.starts+S.dur*1000-now)/1000))},200);
+let AC,sec='';
+const ac=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();return AC};
 function tone(a,type,from,to,at,len){const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;o.type=type;
 o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
 g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len)}
-const seen=()=>{try{return sessionStorage.getItem('intro')}catch{return null}};
-if(seen())$('splash').remove();
-else $('go').onclick=()=>{$('splash').className='on';try{sessionStorage.setItem('intro','1')}catch{}
-try{const a=new(window.AudioContext||window.webkitAudioContext)();tone(a,'sawtooth',900,90,0,.45);tone(a,'sine',200,700,.5,.6);
-[523,659,784,1047].forEach((f,i)=>tone(a,'triangle',f,f,1.2+i*.13,.6))}catch{}
+function snd(...x){try{tone(ac(),...x)}catch{}}
+function talk(t,pitch=1.5){try{const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('ar'));
+u.lang='ar-SA';u.voice=v.find(v=>/female|laila|salma|hoda|zariyah|mariam/i.test(v.name))||v[0]||null;u.pitch=pitch;speechSynthesis.speak(u)}catch{}}
+function noise(at,len,vol){const a=ac(),b=a.createBuffer(1,a.sampleRate*len,a.sampleRate),d=b.getChannelData(0);
+for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*vol*(1-i/d.length);const n=a.createBufferSource();n.buffer=b;n.connect(a.destination);n.start(a.currentTime+at)}
+function party(){talk('مبروك! مبروووك!');try{noise(0,3,.07);for(let i=0;i<30;i++)noise(i*.1+Math.random()*.05,.05,.35)}catch{}
+for(let i=0;i<30;i++){const e=document.createElement('b');e.className='fw';e.textContent=['🎆','🎇','✨','🎉','👏'][i%5];
+e.style.cssText=`left:${Math.random()*90}vw;top:${Math.random()*85}vh;animation-delay:${Math.random()*2}s`;document.body.append(e);setTimeout(()=>e.remove(),4000)}}
+setInterval(()=>{const t=$('t');if(!t||!S||!joined)return;const now=Date.now()+off,w=S.starts-now,
+ r=Math.max(0,Math.ceil((w>0?w:S.starts+S.dur*1000-now)/1000));t.textContent=r;
+ const key=S.n+(w>0?'w':'p')+r;if(key===sec)return;sec=key;
+ if(w>0){if(r<=5&&r>0){talk(['','واحد','اثنين','ثلاثة','أربعة','خمسة'][r]);snd('square',500,500,0,.12)}}
+ else if(r<=7&&r>0)snd('square',r<4?1200:850,r<4?1200:850,0,.18)},150);
+$('go').onclick=()=>{$('splash').className='on';try{const a=ac();tone(a,'sawtooth',900,90,0,.45);tone(a,'sine',200,700,.5,.6);
+[523,659,784,1047].forEach((f,i)=>tone(a,'triangle',f,f,1.2+i*.13,.6));speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}
 setTimeout(()=>$('splash').remove(),3800)};
 home();
 if(code)db.auth.getSession().then(async({data})=>{if(!data.session)return;const{error}=await db.rpc('act',{p_code:code});if(!error){joined=true;poll()}});
