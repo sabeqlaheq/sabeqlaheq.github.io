@@ -39,12 +39,20 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let code=new URLSearchParams(location.search).get('r'), S=null, joined=false, sig='', off=0, blob=null, shot='', busy=false, urls={};
 const say=t=>$('msg').textContent=t||'';
 
+let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+addEventListener('appinstalled',()=>{const b=$('ins');if(b)b.hidden=true});
 function home(){S=null;joined=false;sig='';$('app').innerHTML=`<h1>⚡ سابق ولاحق</h1><p>شوف الصورة، دور عليها، صوّر وكن الأول!</p>
 <input id="nm" placeholder="اسم اللاعب" maxlength="20"><button id="new">إنشاء غرفة</button>
 <input id="cd" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="${esc(code||'')}"><button class="alt" id="join">الانضمام إلى غرفة</button>
+<button id="ins" hidden>📲 ثبّت اللعبة</button>
 <button id="upd">🔄 تحديث اللعبة</button><div id="last"></div>
 <p>صوّر الأشياء فقط، لا الأشخاص ولا المستندات. للتثبيت: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>`;
 $('new').onclick=()=>enter(null);
+const android=/android/i.test(navigator.userAgent), app=matchMedia('(display-mode: standalone)').matches;
+$('ins').hidden=!android||app;
+$('ins').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}
+else say('افتح الرابط في Chrome، ثم اضغط ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»')};
 try{const t=+localStorage.getItem('upd');if(t)$('last').textContent='تم التحديث لآخر تحديث: '+new Date(t).toLocaleString('ar-OM-u-nu-latn-ca-gregory',{dateStyle:'medium',timeStyle:'short'})}catch{}
 $('upd').onclick=async()=>{$('upd').textContent='جاري التحديث…';
 try{const r=await fetch(location.pathname,{cache:'reload'});if(!r.ok)throw 0;try{localStorage.setItem('upd',Date.now())}catch{}location.reload()}
