@@ -86,6 +86,8 @@ let pt;async function poll(){if(!joined)return;await call();clearTimeout(pt);pt=
 
 const ROAST=['لا تغش يالحبيب','ركز','غشاش','صورتك خطأ','شد حيلك','العب غيرها','ههههه، خطأ'],CLR=['#35e0d0','#ff7a1a','#ff5c9a','#9be15d'];
 let last='',judged='',roast={};
+async function wipe(dir){const b=db.storage.from('photos'),{data}=await b.list(dir);
+ if(data&&data.length)await b.remove(data.map(f=>dir+'/'+f.name))}
 async function draw(){
  const s=S,P=s.players,host=s.me===s.host,wait=s.starts>Date.now()+off,v=s.v;
  const k=JSON.stringify([s.status,s.n,s.host,s.late,wait,P,s.subs,v]);if(k===sig)return;sig=k;
@@ -116,7 +118,7 @@ async function draw(){
   ${host?'<button data-a="start">اتحدى من جديد</button>':'<p>بانتظار المضيف لتحدٍ جديد</p>'}<button class="alt" id="shr">شارك اللعبة مع غيرك</button><button class="alt" id="back">العودة للصفحة الرئيسية</button>`;
  $('app').innerHTML=`<div id="bar">${P.map(chip).join('')}</div>`+h;
  const ev=s.status+s.n+wait+(v?v.uid+v.done:'');
- if(ev!==last){last=ev;snd('sine',300,900,0,.3);if(s.status==='play'&&wait)talk('استعدوا');if(s.status==='stage'||s.status==='final')party();if(s.status==='vote'&&v&&!v.done)talk('صوّتوا')}
+ if(ev!==last){last=ev;snd('sine',300,900,0,.3);if(s.status==='play'&&wait)talk('استعدوا');if(s.status==='stage'||s.status==='final')party();if(s.status==='final')wipe(s.id+'/'+s.me);if(s.status==='vote'&&v&&!v.done)talk('صوّتوا')}
  if(s.status!=='play'){$('prev').style.display='none';blob=null}
  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{snd('triangle',600,1200,0,.2);call(b.dataset.a)});
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{snd('triangle',600,1200,0,.2);call('vote',{p_target:v.uid,p_ok:b.dataset.v==='1'})});
