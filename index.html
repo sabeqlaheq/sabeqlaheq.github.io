@@ -38,6 +38,10 @@ button.ok{background:#3ddc6a}button.bad{background:#ff4d4d;color:#fff}
 .flash{animation:gone .4s 5s both;pointer-events:none}@keyframes gone{to{opacity:0;visibility:hidden}}
 .ref{display:block;margin:10px auto;width:min(70vw,260px);aspect-ratio:1;object-fit:cover;border:4px solid #ffd93d}
 h1{animation:pop .7s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:scale(0)}}
+.seat{padding:12px 6px;animation:pop .5s}.seat i{display:flex;align-items:center;justify-content:center;width:62px;height:62px;margin:0 auto 8px;border-radius:50%;background:var(--c);font:normal 32px sans-serif}
+.seat b{display:block;color:var(--c);font-size:20px}.wait{opacity:.6;border-style:dashed}
+.joined{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;z-index:30;background:#ffd93d;color:#17124a;border-radius:18px;padding:12px;font:24px Lalezar,sans-serif;box-shadow:0 8px 24px #0008;animation:drop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes drop{from{transform:translateY(-140%)}}
 </style></head><body>
 <div id="splash"><h2>خلونا نعيش التحدي ونلعب</h2><div id="logo"><span id="r">سابق</span><span id="z">⚡</span><span id="l">ولاحق</span></div>
 <h2 id="ready">استعد للتحدي</h2><button id="go">ابدأ اللعبة</button><div id="by">Powered by : SALIM AL BULOSHI</div></div>
@@ -56,7 +60,7 @@ const say=t=>$('msg').textContent=t||'';
 
 let ask=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
-addEventListener('appinstalled',()=>{const b=$('ins');if(b)b.hidden=true});
+addEventListener('appinstalled',()=>{const b=$('ins');if(b)b.hidden=true;say('تم تثبيت اللعبة ✅')});
 function home(){S=null;joined=false;sig='';$('app').innerHTML=`<h1>⚡ سابق ولاحق</h1><p>شوف الصورة، دور عليها، صوّر وكن الأول!</p>
 <input id="nm" placeholder="اسم اللاعب" maxlength="20"><button id="new">إنشاء غرفة</button>
 <input id="cd" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="${esc(code||'')}"><button class="alt" id="join">الانضمام إلى غرفة</button>
@@ -66,7 +70,7 @@ function home(){S=null;joined=false;sig='';$('app').innerHTML=`<h1>⚡ سابق 
 $('new').onclick=()=>enter(null);
 const android=/android/i.test(navigator.userAgent), app=matchMedia('(display-mode: standalone)').matches;
 $('ins').hidden=!android||app;
-$('ins').onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}
+$('ins').onclick=async()=>{if(ask){ask.prompt();const c=await ask.userChoice;ask=null;if(c.outcome==='accepted')say('جاري تثبيت اللعبة… قد يأخذ عدة دقائق، ثم تظهر الأيقونة في هاتفك')}
 else say('افتح الرابط في Chrome، ثم اضغط ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»')};
 try{const t=+localStorage.getItem('upd');if(t)$('last').textContent='تم التحديث لآخر تحديث: '+new Date(t).toLocaleString('ar-OM-u-nu-latn-ca-gregory',{dateStyle:'medium',timeStyle:'short'})}catch{}
 $('upd').onclick=async()=>{$('upd').textContent='جاري التحديث…';
@@ -90,9 +94,16 @@ const ROAST=['لا تغش يالحبيب','ركز','غشاش','صورتك خطأ
 let last='',judged='',roast={};
 async function wipe(dir){const b=db.storage.from('photos'),{data}=await b.list(dir);
  if(data&&data.length)await b.remove(data.map(f=>dir+'/'+f.name))}
+let room='',known=new Set();
+function joins(s){if(room!==s.id){room=s.id;known=new Set([s.me])}
+ const fresh=s.players.filter(p=>!known.has(p.uid));fresh.forEach(p=>known.add(p.uid));
+ if(s.status!=='lobby'||!fresh.length)return;
+ const e=document.createElement('div');e.className='joined';e.setAttribute('role','status');
+ e.textContent='🎉 تم انضمام '+fresh.map(p=>p.name).join(' و')+' إلى الغرفة';document.body.append(e);setTimeout(()=>e.remove(),4000);
+ snd('sine',660,660,0,.2);snd('sine',880,880,.15,.2);snd('sine',1320,1320,.3,.45)}
 async function draw(){
  const s=S,P=s.players,host=s.me===s.host,wait=s.starts>Date.now()+off,v=s.v;
- const k=JSON.stringify([s.status,s.n,s.host,s.late,wait,P,s.subs,v]);if(k===sig)return;sig=k;
+ const k=JSON.stringify([s.status,s.n,s.host,s.late,wait,P,s.subs,v]);if(k===sig)return;sig=k;joins(s);
  const pl=u=>P.find(p=>p.uid===u)||{name:'',c:0}, stage=s.n<5?1:s.n<8?2:3;
  const chip=p=>`<span class="chip" style="--c:${CLR[p.c]}">${esc(p.name)} <b>${p.score}</b></span>`;
  const [icon,...w]=s.item!=null?C[s.item].split(' '):[''];const title=w.join(' ');
@@ -101,7 +112,7 @@ async function draw(){
  const card=(u,body)=>`<div class="card" style="--c:${CLR[pl(u).c]}"><b>${esc(pl(u).name)}</b>${body}</div>`;
  const pic=x=>x&&x.path?`<img src="${urls[x.path]||''}" alt="صورة اللاعب">`:'<div class="none">ما صوّر</div>';
  const me=pl(s.me);let h='';
- if(s.status==='lobby')h=`<h1>${esc(code)}</h1><button class="alt" id="inv">دعوة الأصدقاء</button><p>اللاعبون ${P.length}/4</p>${host?(P.length>1?'<button data-a="start">ابدأ اللعب</button>':'<p>بانتظار لاعب ثانٍ</p>'):'<p>بانتظار صاحب الغرفة</p>'}`;
+ if(s.status==='lobby')h=`<h1>${esc(code)}</h1><button class="alt" id="inv">دعوة الأصدقاء</button><p>اللاعبون ${P.length}/4</p><div class="grid">${[0,1,2,3].map(i=>{const p=P.find(q=>q.c===i);return p?`<div class="card seat" style="--c:${CLR[i]}"><i>👤</i><b>${esc(p.name)}</b><small>${p.uid===s.host?'👑 منشئ الغرفة':p.on?'متصل ✅':'غير متصل'}</small></div>`:'<div class="card seat wait" style="--c:#fff4"><i>⏳</i>بانتظار لاعب</div>'}).join('')}</div>${host?(P.length>1?'<button data-a="start">ابدأ اللعب</button>':'<p>بانتظار لاعب ثانٍ</p>'):'<p>بانتظار صاحب الغرفة</p>'}`;
  else if(s.status==='play'&&wait)h=`<h2>استعدوا!</h2><h1 id="t"></h1>`;
  else if(s.status==='play')h=`<p>المرحلة ${stage}، التحدي ${stage===1?s.n+1+'/5':stage===2?s.n-4+'/3':s.n-7+'/2'}${stage===3?' — النقاط مضاعفة ×2':''}</p><div id="t"></div><img class="ref" src="p${s.item+1}.jpg" alt="${title}" onerror="this.outerHTML='<div class=big>${icon}</div>'"><h2>ابحث عن ${title} وصوّره!</h2>
   ${me.ban?'<div class="red">🟥 أنت موقوف هذه الجولة</div>':s.subs.some(x=>x.uid===s.me)?'<h3>تم إرسال صورتك ✅</h3>':'<button id="snap">📷 التقط صورة</button>'}
