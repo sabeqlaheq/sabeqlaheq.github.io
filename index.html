@@ -37,6 +37,7 @@ button.ok{background:#3ddc6a}button.bad{background:#ff4d4d;color:#fff}
 .red{background:#c9182b;border-radius:18px;padding:18px;margin:8px 0}
 .flash{animation:gone .4s 5s both;pointer-events:none}@keyframes gone{to{opacity:0;visibility:hidden}}
 .ref{display:block;margin:10px auto;width:min(70vw,260px);aspect-ratio:1;object-fit:cover;border:4px solid #ffd93d}
+h1{animation:pop .7s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:scale(0)}}
 </style></head><body>
 <div id="splash"><h2>خلونا نعيش التحدي ونلعب</h2><div id="logo"><span id="r">سابق</span><span id="z">⚡</span><span id="l">ولاحق</span></div>
 <h2 id="ready">استعد للتحدي</h2><button id="go">ابدأ اللعبة</button><div id="by">Powered by : SALIM AL BULOSHI</div></div>
@@ -47,7 +48,7 @@ button.ok{background:#3ddc6a}button.bad{background:#ff4d4d;color:#fff}
 <script>
 // ضع بيانات مشروعك هنا
 const URL_='https://mesjvtxghvgsybactjty.supabase.co', KEY='sb_publishable_4iE_mWQ6gyay75Z3c_6zTQ_HFikGXM3';
-const C=`🖊️ قلم|📕 كتاب|📓 دفتر|☕ كوب|🥄 ملعقة|💧 قارورة ماء|🧻 علبة مناديل|🔑 مفاتيح|👟 حذاء|📱 غطاء هاتف|🧴 عطر|⌚ ساعة يد|🎧 سماعات|📕 دفتر أحمر|🪵 شيء خشبي|🕶️ نظارة شمسية|🔌 سلك شاحن|🪴 نبتة صغيرة|✂️ مقص|📺 جهاز تحكم|🔵 شيء أزرق|⭕ شيء دائري|🔩 شيء معدني|🟡 شيء أصفر|🔢 شيء صغير عليه أرقام|🟥 شيء أحمر مربع|🔤 شيء يبدأ بحرف م|🟢 شيء أخضر|🧵 شيء من قماش|🫙 شيء شفاف`.split('|');
+const C=`🖊️ قلم|📕 كتاب|📓 دفتر|☕ كوب|🥄 ملعقة|💧 قارورة ماء|🧻 علبة مناديل|🔑 مفاتيح|👟 حذاء|📱 غطاء هاتف|🧴 عطر|⌚ ساعة يد|🎧 سماعات|📕 دفتر أحمر|🪵 شيء خشبي|🕶️ نظارة شمسية|🔌 سلك شاحن|🪴 نبتة صغيرة|✂️ مقص|📺 جهاز تحكم|🔵 شيء أزرق|⭕ شيء دائري|🔩 شيء معدني|🟡 شيء أصفر|🔢 شيء صغير عليه أرقام|🟥 شيء أحمر مربع|🔤 شيء يبدأ بحرف م|🟢 شيء أخضر|🧵 شيء من قماش|🫙 شيء شفاف|🧸 لعبة|🪥 فرشاة أسنان|🧼 صابونة|🍌 موزة|🧦 جورب|🛏️ وسادة|🪑 كرسي|🍽️ صحن|🧢 قبعة|🎒 حقيبة|📏 مسطرة|🧽 إسفنجة|🪮 مشط|🧮 آلة حاسبة|💡 مصباح|🪙 قطعة نقود|⚽ كرة|⏰ منبه|🖍️ قلم تلوين|🧷 ملقط غسيل|⚪ شيء أبيض|⚫ شيء أسود|🌸 شيء وردي|🦓 شيء مخطط|🪶 شيء ناعم|♻️ شيء من البلاستيك|📄 شيء من الورق|🛞 شيء له عجلات|🔤 شيء يبدأ بحرف ك|🤏 شيء أصغر من إصبعك`.split('|');
 const db=supabase.createClient(URL_,KEY), $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let code=new URLSearchParams(location.search).get('r'), S=null, joined=false, sig='', off=0, blob=null, shot='', busy=false, urls={};
@@ -119,7 +120,7 @@ async function draw(){
   ${host?'<button data-a="start">اتحدى من جديد</button>':'<p>بانتظار المضيف لتحدٍ جديد</p>'}<button class="alt" id="shr">شارك اللعبة مع غيرك</button><button class="alt" id="back">العودة للصفحة الرئيسية</button>`;
  $('app').innerHTML=`<div id="bar">${P.map(chip).join('')}</div>`+h;
  const ev=s.status+s.n+wait+(v?v.uid+v.done:'');
- if(ev!==last){last=ev;snd('sine',300,900,0,.3);if(s.status==='play'&&wait)talk('استعدوا');if(s.status==='stage'||s.status==='final')party();if(s.status==='final')wipe(s.id+'/'+s.me);if(s.status==='vote'&&v&&!v.done)talk('صوّتوا')}
+ if(ev!==last){last=ev;snd('sine',300,900,0,.3);if(s.status==='play'&&wait)talk('إِسْتَعِدُّوا..');if(s.status==='stage'||s.status==='final')party();if(s.status==='results'&&s.subs.some(x=>x.ok))fireworks(false);if(s.status==='final')wipe(s.id+'/'+s.me);if(s.status==='vote'&&v&&!v.done)talk('صوّتوا')}
  if(s.status!=='play'){$('prev').style.display='none';blob=null}
  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{snd('triangle',600,1200,0,.2);call(b.dataset.a)});
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{snd('triangle',600,1200,0,.2);call('vote',{p_target:v.uid,p_ok:b.dataset.v==='1'})});
@@ -146,13 +147,27 @@ function tone(a,type,from,to,at,len){const o=a.createOscillator(),g=a.createGain
 o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
 g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len)}
 function snd(...x){try{tone(ac(),...x)}catch{}}
-function talk(t,pitch=1.5){try{const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('ar'));
-u.lang='ar-SA';u.voice=v.find(v=>/female|laila|salma|hoda|zariyah|mariam/i.test(v.name))||v[0]||null;u.pitch=pitch;speechSynthesis.speak(u)}catch{}}
-function noise(at,len,vol){const a=ac(),b=a.createBuffer(1,a.sampleRate*len,a.sampleRate),d=b.getChannelData(0);
-for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*vol*(1-i/d.length);const n=a.createBufferSource();n.buffer=b;n.connect(a.destination);n.start(a.currentTime+at)}
-function party(){talk('مبروك! مبروووك!');try{noise(0,3,.07);for(let i=0;i<30;i++)noise(i*.1+Math.random()*.05,.05,.35)}catch{}
-for(let i=0;i<30;i++){const e=document.createElement('b');e.className='fw';e.textContent=['🎆','🎇','✨','🎉','👏'][i%5];
-e.style.cssText=`left:${Math.random()*90}vw;top:${Math.random()*85}vh;animation-delay:${Math.random()*2}s`;document.body.append(e);setTimeout(()=>e.remove(),4000)}}
+function talk(t,pitch=1.15){try{const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('ar'));
+u.lang='ar-SA';u.voice=v.find(v=>/female|laila|salma|hoda|zariyah|mariam/i.test(v.name))||v[0]||null;u.pitch=pitch;u.rate=.85;speechSynthesis.speak(u)}catch{}}
+function clap(at,vol,freq){const a=ac(),b=a.createBuffer(1,a.sampleRate*.08,a.sampleRate),d=b.getChannelData(0);
+for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length/6));
+const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();n.buffer=b;f.type='bandpass';f.frequency.value=freq;g.gain.value=vol;
+n.connect(f).connect(g).connect(a.destination);n.start(a.currentTime+at)}
+function fireworks(big){const c=document.createElement('canvas'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight;
+c.style.cssText='position:fixed;inset:0;z-index:25;pointer-events:none';document.body.append(c);
+const col=['#ffd93d','#ff7a1a','#35e0d0','#ff5c9a','#9be15d','#fff'],pick=()=>col[Math.random()*col.length|0],end=big?5000:2000,p=[];
+const burst=()=>{const bx=W*(.15+Math.random()*.7),by=H*(.12+Math.random()*.35),k=pick();
+for(let i=0;i<60;i++){const g=i/60*6.283,v=2+Math.random()*4;p.push({x:bx,y:by,vx:Math.cos(g)*v,vy:Math.sin(g)*v,c:k,life:60+Math.random()*30,d:.08})}
+if(big)try{clap(0,.5,200)}catch{}};
+for(let i=0;i<(big?150:60);i++)p.push({x:Math.random()*W,y:-Math.random()*H*.8,vx:Math.random()*2-1,vy:2+Math.random()*3,c:pick(),life:260,d:0,r:1});
+const t0=performance.now();let next=0;
+(function step(now){const e=now-t0;if(big&&e>next&&e<end-1500){burst();next=e+450}
+x.clearRect(0,0,W,H);for(const q of p){if(q.life-->0){q.x+=q.vx;q.y+=q.vy;q.vy+=q.d;x.fillStyle=q.c;x.globalAlpha=Math.min(1,q.life/30);
+if(q.r)x.fillRect(q.x,q.y,7,12*Math.abs(Math.sin(q.life/8))+2);else{x.beginPath();x.arc(q.x,q.y,2.6,0,7);x.fill()}}}
+if(e<end)requestAnimationFrame(step);else c.remove()})(t0)}
+function party(){fireworks(true);talk('مبروك! مبروووك!');
+try{const a=ac();[523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(a,'triangle',f,f,i*.16,i===7?1:.2));
+for(let i=0;i<220;i++)clap(.8+Math.random()*3.5,.08+Math.random()*.18,900+Math.random()*1800)}catch{}}
 setInterval(()=>{const t=$('t');if(!t||!S||!joined)return;const now=Date.now()+off,w=S.starts-now,
  r=Math.max(0,Math.ceil((w>0?w:S.starts+S.dur*1000-now)/1000));t.textContent=r;
  const key=S.n+(w>0?'w':'p')+r;if(key===sec)return;sec=key;
