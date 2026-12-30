@@ -42,6 +42,7 @@ h1{animation:pop .7s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:sca
 .seat b{display:block;color:var(--c);font-size:20px}.wait{opacity:.6;border-style:dashed}
 .joined{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;z-index:30;background:#ffd93d;color:#17124a;border-radius:18px;padding:12px;font:24px Lalezar,sans-serif;box-shadow:0 8px 24px #0008;animation:drop .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes drop{from{transform:translateY(-140%)}}
+.rules{text-align:right}.rules h2,.rules h3{text-align:center}.rules h3{color:#35e0d0;margin:14px 0 4px}.rules ul{margin:0;padding:0 34px 0 14px;line-height:1.8}.card.rules button{width:90%;margin:14px 5% 8px}
 </style></head><body>
 <div id="splash"><h2>خلونا نعيش التحدي ونلعب</h2><div id="logo"><span id="r">سابق</span><span id="z">⚡</span><span id="l">ولاحق</span></div>
 <h2 id="ready">استعد للتحدي</h2><button id="go">ابدأ اللعبة</button><div id="by">Powered by : SALIM AL BULOSHI</div></div>
@@ -61,13 +62,21 @@ const say=t=>$('msg').textContent=t||'';
 let ask=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
 addEventListener('appinstalled',()=>{const b=$('ins');if(b)b.hidden=true;say('تم تثبيت اللعبة ✅')});
+const RULES=[['🎯 فكرة اللعبة',['تظهر لكم صورة أو اسم شيء، وكل لاعب يبحث عنه حوله ويصوّره بأسرع وقت.']],
+['🕹️ طريقة اللعب',['اكتب اسمك وأنشئ غرفة، أو انضم برمز الغرفة.','منشئ الغرفة يبدأ اللعب.','10 تحديات على 3 مراحل: 5 ثم 3 ثم 2، ولكل تحدٍّ 30 ثانية.','بعد التصوير يصوّت اللاعبون على الصور، ولا تصوّت على صورتك.']],
+['🏆 النقاط',['الصورة المقبولة تبدأ من 100 وتنقص نقطتين كل ثانية، وأقلها 40.','المرحلة الثالثة نقاطها مضاعفة.','رفض الأغلبية يخصم 10 نقاط، ولا ينزل الرصيد تحت الصفر.','التعادل في التصويت: لا نقاط ولا خصم.','رفض صورك مرتين: إنذار أحمر وإيقاف جولة واحدة.']],
+['📋 الشروط',['من 2 إلى 4 لاعبين، ويلزم إنترنت.','لا يمكن الانضمام بعد بدء اللعبة.','صوّر الأشياء فقط، لا الأشخاص ولا الأوراق الخاصة.','لا تغش، والعب بروح رياضية 🤝','صورك يراها لاعبو الغرفة، وتُحذف عند وصولك للنتيجة النهائية.','الصغار يلعبون بمتابعة الوالدين، ومع أشخاص يعرفونهم.']]];
+function rules(){const e=document.createElement('div');e.className='modal';
+e.innerHTML=`<div class="card rules" style="--c:#ffd93d"><h2>كيف تلعب؟</h2>${RULES.map(([t,l])=>`<h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}<button>فهمت، يلا نلعب!</button></div>`;
+document.body.append(e);e.querySelector('button').onclick=()=>e.remove()}
 function home(){S=null;joined=false;sig='';$('app').innerHTML=`<h1>⚡ سابق ولاحق</h1><p>شوف الصورة، دور عليها، صوّر وكن الأول!</p>
 <input id="nm" placeholder="اسم اللاعب" maxlength="20"><button id="new">إنشاء غرفة</button>
 <input id="cd" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="${esc(code||'')}"><button class="alt" id="join">الانضمام إلى غرفة</button>
+<button class="alt" id="how">📖 كيف تلعب؟</button>
 <button id="ins" hidden>📲 ثبّت اللعبة</button>
 <button id="upd">🔄 تحديث اللعبة</button><div id="last"></div>
 <p>صوّر الأشياء فقط، لا الأشخاص ولا المستندات. للتثبيت: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>`;
-$('new').onclick=()=>enter(null);
+$('new').onclick=()=>enter(null);$('how').onclick=rules;
 const android=/android/i.test(navigator.userAgent), app=matchMedia('(display-mode: standalone)').matches;
 $('ins').hidden=!android||app;
 $('ins').onclick=async()=>{if(ask){ask.prompt();const c=await ask.userChoice;ask=null;if(c.outcome==='accepted')say('جاري تثبيت اللعبة… قد يأخذ عدة دقائق، ثم تظهر الأيقونة في هاتفك')}
